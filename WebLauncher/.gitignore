@@ -10,5 +10,6 @@ seed/*.rbxm
 # Signing keys are secrets and are generated per install.
 keys/
 
-# The built single-file client is attached to releases, not committed.
-dist/
+# dist/roblox-client.html is committed on purpose: it is the downloadable
+# client, and this session cannot publish GitHub releases. Rebuild it with
+# `node build-client.js` after changing anything under client/.
