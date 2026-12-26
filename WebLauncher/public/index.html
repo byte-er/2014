@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WebLauncher</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="logo" aria-hidden="true"></span>
+    <div>
+      <h1>WebLauncher</h1>
+      <p class="sub">Place host and script workbench for the desktop player</p>
+    </div>
+  </div>
+  <div class="status" id="status"><span class="dot"></span><span id="statusText">connecting</span></div>
+</header>
+
+<main class="layout">
+
+  <!-- ------------------------------------------------ places -->
+  <section class="col places">
+    <div class="colhead">
+      <h2>Places</h2>
+      <button class="btn small" id="pickBtn">Upload</button>
+      <input type="file" id="fileInput" accept=".rbxl,.rbxm" multiple hidden>
+    </div>
+
+    <div class="dropzone" id="dropzone">
+      <strong>Drop a .rbxl here</strong>
+      <span>or use Upload. Files are parsed and checked before they are stored.</span>
+    </div>
+
+    <ul class="placelist" id="placeList"></ul>
+    <p class="empty" id="placesEmpty" hidden>No places yet.</p>
+  </section>
+
+  <!-- ------------------------------------------------ detail -->
+  <section class="col detail">
+    <div class="colhead">
+      <h2 id="detailTitle">Select a place</h2>
+      <nav class="tabs" id="tabs" hidden>
+        <button class="tab active" data-tab="explorer">Explorer</button>
+        <button class="tab" data-tab="scripts">Scripts</button>
+        <button class="tab" data-tab="launch">Launch</button>
+        <button class="tab" data-tab="log">Log</button>
+      </nav>
+    </div>
+
+    <div class="pane" id="pane-placeholder">
+      <p class="empty">Pick a place on the left to inspect its tree, edit its scripts, or launch it.</p>
+    </div>
+
+    <!-- Explorer -->
+    <div class="pane" id="pane-explorer" hidden>
+      <div class="paneTools">
+        <input type="search" id="treeFilter" placeholder="Filter by name or class">
+        <span class="hint" id="treeStats"></span>
+      </div>
+      <div class="tree" id="tree"></div>
+    </div>
+
+    <!-- Scripts -->
+    <div class="pane split" id="pane-scripts" hidden>
+      <div class="scriptList">
+        <input type="search" id="scriptFilter" placeholder="Filter scripts">
+        <ul id="scriptItems"></ul>
+      </div>
+      <div class="editor">
+        <div class="editorHead">
+          <div>
+            <strong id="scriptName">No script selected</strong>
+            <span class="path" id="scriptPath"></span>
+          </div>
+          <div class="editorActions">
+            <span class="savestate" id="saveState"></span>
+            <button class="btn small ghost" id="revertBtn" disabled>Revert</button>
+            <button class="btn small" id="saveBtn" disabled>Save to place</button>
+          </div>
+        </div>
+        <textarea id="scriptSource" spellcheck="false" placeholder="Select a script to view its source."></textarea>
+      </div>
+    </div>
+
+    <!-- Launch -->
+    <div class="pane" id="pane-launch" hidden>
+      <div class="card">
+        <h3>Player</h3>
+        <p class="note" id="exeNote"></p>
+        <div class="fields">
+          <label>Player executable
+            <input type="text" id="playerPath" placeholder="C:\path\to\RobloxPlayerBeta.exe">
+          </label>
+          <label>User name
+            <input type="text" id="userName" value="Player">
+          </label>
+          <label>User id
+            <input type="number" id="userId" value="1" min="1">
+          </label>
+          <label>Server port
+            <input type="number" id="serverPort" value="53640" min="1" max="65535">
+          </label>
+        </div>
+        <button class="btn" id="buildLaunchBtn">Build launch</button>
+      </div>
+
+      <div id="launchOut" hidden>
+        <div class="card">
+          <h3>Command line</h3>
+          <pre class="code" id="cmdOut"></pre>
+          <div class="row">
+            <button class="btn small ghost" data-copy="cmdOut">Copy command</button>
+            <button class="btn small ghost" id="dlBat">Download .bat</button>
+          </div>
+        </div>
+        <div class="card">
+          <h3>Join script <span class="tag">served to the player</span></h3>
+          <pre class="code small" id="joinOut"></pre>
+        </div>
+        <div class="card">
+          <h3>Session activity</h3>
+          <p class="note">Requests the player makes for this session appear here.</p>
+          <ul class="hits" id="hits"><li class="empty">No requests yet.</li></ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- Log -->
+    <div class="pane" id="pane-log" hidden>
+      <div class="paneTools">
+        <span class="hint">Everything the server has handled, newest last.</span>
+        <button class="btn small ghost" id="clearLogView">Clear view</button>
+      </div>
+      <pre class="code log" id="logOut"></pre>
+    </div>
+  </section>
+</main>
+
+<div class="toast" id="toast" hidden></div>
+
+<script src="/lz4.js"></script>
+<script src="/rbxl.js"></script>
+<script src="/app.js"></script>
+</body>
+</html>
