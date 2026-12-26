@@ -9,3 +9,6 @@ seed/*.rbxm
 
 # Signing keys are secrets and are generated per install.
 keys/
+
+# The built single-file client is attached to releases, not committed.
+dist/

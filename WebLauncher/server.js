@@ -151,8 +151,22 @@ function readBody(req, limit) {
 // Serves files from the site directories only. Paths are resolved and then
 // checked to be inside an allowed root, so "../" cannot escape.
 const STATIC_ROOTS = [path.join(ROOT, 'public'), path.join(ROOT, 'lib')];
+// The standalone client is served under /client/ during development; the
+// shipped build is a single inlined file and needs none of this.
+const CLIENT_ROOT = path.join(ROOT, 'client');
 function serveStatic(res, urlPath) {
-  const rel = urlPath === '/' ? '/index.html' : urlPath;
+  let rel = urlPath === '/' ? '/index.html' : urlPath;
+  if (rel === '/client' || rel === '/client/') rel = '/client/index.html';
+  if (rel.startsWith('/client/')) {
+    const full = path.resolve(CLIENT_ROOT, '.' + rel.slice('/client'.length));
+    if (full === CLIENT_ROOT || full.startsWith(CLIENT_ROOT + path.sep)) {
+      if (fs.existsSync(full) && fs.statSync(full).isFile()) {
+        return send(res, 200, fs.readFileSync(full),
+                    MIME[path.extname(full)] || 'application/octet-stream');
+      }
+    }
+    return send(res, 404, 'not found');
+  }
   for (const base of STATIC_ROOTS) {
     const full = path.resolve(base, '.' + rel);
     if (full !== base && !full.startsWith(base + path.sep)) continue;

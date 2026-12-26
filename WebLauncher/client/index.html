@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Roblox Client</title>
+<link rel="stylesheet" href="/client/client.css">
+</head>
+<body>
+
+<div id="stage">
+  <canvas id="view"></canvas>
+</div>
+
+<!-- The place's own ScreenGuis are mounted here, under the chrome. -->
+<div id="guihost"></div>
+
+<div id="chrome">
+  <div class="topbar">
+    <div class="logo"></div>
+    <div class="placeName" id="cPlaceName">Place</div>
+    <div class="spacer"></div>
+    <div class="stat" id="cStats"></div>
+  </div>
+  <div class="health" id="cHealth"><i id="cHealthFill"></i></div>
+  <div class="chat">
+    <div class="chatLog" id="cChatLog"></div>
+    <input class="chatInput" id="cChatInput" maxlength="200" placeholder="Say something...">
+  </div>
+  <div class="cross" id="cCross"></div>
+  <div class="hotbar" id="cHotbar"></div>
+  <div class="hint" id="cHint"></div>
+</div>
+
+<div id="loading">
+  <div>
+    <div class="pname" id="lName">Loading</div>
+    <div class="pstep" id="lStep">Reading place file</div>
+    <div class="bar"><i id="lBar"></i></div>
+  </div>
+</div>
+
+<div id="start">
+  <div class="startCard">
+    <h1>Roblox Client</h1>
+    <div class="tag">Drop a place file in to play it.</div>
+    <div id="drop">
+      <strong>Drop a .rbxl here</strong>
+      <span>or click to choose one</span>
+    </div>
+    <input type="file" id="file" accept=".rbxl,.rbxm" hidden>
+    <div class="startRow">
+      <button class="btn" id="playBtn" disabled>Play</button>
+      <button class="btn ghost" id="consoleBtn">Developer console</button>
+    </div>
+    <div class="startNote" id="startNote">
+      Runs the place's Scripts and LocalScripts in a Lua VM and renders its parts
+      and ScreenGuis. There is no server, no physics solver and no asset
+      fetching, so meshes, images, sounds and anything needing roblox.com are
+      not available.
+    </div>
+  </div>
+</div>
+
+<div id="console">
+  <pre class="out" id="cOut"></pre>
+  <div class="inrow"><span class="lbl">&gt;</span><input id="cIn" placeholder="run Lua here"></div>
+</div>
+
+<script src="/client/vendor/three.min.js"></script>
+<script src="/client/vendor/fengari-web.js"></script>
+<script src="/lz4.js"></script>
+<script src="/rbxl.js"></script>
+<script src="/scene.js"></script>
+<script src="/client/runtime/types.js"></script>
+<script src="/client/runtime/datamodel.js"></script>
+<script src="/client/runtime/lua.js"></script>
+<script src="/client/render.js"></script>
+<script src="/client/gui.js"></script>
+<script src="/client/app.js"></script>
+</body>
+</html>
