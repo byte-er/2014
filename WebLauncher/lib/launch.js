@@ -50,13 +50,18 @@ function buildJoinScript(opts) {
     VideoInfo: '',
   };
 
-  // The signature line. A real deployment signs the body with the private key
-  // matching the client's baked-in public key; see the ScriptSigner project in
-  // this repo. Unsigned, the player rejects this at
-  // ContentProvider::verifyScriptSignature (Document.cpp:170) unless that check
-  // is patched out or the build defines LOVE_ALL_ACCESS.
-  const signature = opts.signature || '--rbxsig%UNSIGNED%';
-  return signature + '\r\n' + JSON.stringify(params, null, 1);
+  // The body starts with CRLF because Document.cpp:188 finds the first "\r\n"
+  // and requires the very next character to be '{'; what follows that is handed
+  // to configurePlayer. The body is also exactly the signed region:
+  // verifyScriptSignature signs everything after the closing '%'
+  // (ContentProvider.cpp:304), which is this string including its leading CRLF.
+  const body = '\r\n' + JSON.stringify(params, null, 1);
+
+  // opts.sign, when given, is sign.js's signScript: it returns
+  // "--rbxsig%<sig>%" + body. Without a key the placeholder is served instead,
+  // and the player rejects it at verifyScriptSignature.
+  const text = opts.sign ? opts.sign(body) : '--rbxsig%UNSIGNED%' + body;
+  return { body, text, params, signed: !!opts.sign };
 }
 
 // What the player expects back from the place launcher URL.

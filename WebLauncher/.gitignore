@@ -6,3 +6,6 @@ places/index.json
 # Place files dropped in seed/ are your own game files; they stay local.
 seed/*.rbxl
 seed/*.rbxm
+
+# Signing keys are secrets and are generated per install.
+keys/

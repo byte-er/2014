@@ -16,9 +16,11 @@ const { URL } = require('url');
 
 const RBXL = require('./lib/rbxl.js');
 const LAUNCH = require('./lib/launch.js');
+const SIGN = require('./lib/sign.js');
 
 const ROOT = __dirname;
 const PLACES_DIR = path.join(ROOT, 'places');
+const KEYS_DIR = path.join(ROOT, 'keys');
 const INDEX_FILE = path.join(PLACES_DIR, 'index.json');
 const PORT = Number(process.env.PORT) || 8080;
 const HOST = process.env.HOST || '127.0.0.1';
@@ -80,6 +82,42 @@ function placeStats(place) {
   }
   statCache.set(key, out);
   return out;
+}
+
+// ------------------------------------------------------------------- signing
+
+// The signing key lives in keys/ and is made once, on first start. It is yours,
+// not Roblox's: the original private key is not in this repo. For the player to
+// accept what it signs, the matching public blob has to be compiled into the
+// client -- see /api/keys, and the README.
+let signingKey = null;
+
+function loadOrCreateKey() {
+  const priv = path.join(KEYS_DIR, 'private.pem');
+  const pub = path.join(KEYS_DIR, 'public.pem');
+  try {
+    signingKey = {
+      privatePem: fs.readFileSync(priv, 'utf8'),
+      publicPem: fs.readFileSync(pub, 'utf8'),
+      created: fs.statSync(priv).mtime.toISOString(),
+    };
+    log('loaded signing key from keys/');
+  } catch (e) {
+    const kp = SIGN.generateKeyPair();
+    fs.mkdirSync(KEYS_DIR, { recursive: true });
+    // The private key is a secret: keep it owner-readable.
+    fs.writeFileSync(priv, kp.privatePem, { mode: 0o600 });
+    fs.writeFileSync(pub, kp.publicPem);
+    fs.writeFileSync(path.join(KEYS_DIR, 'rbxPrivate.blob'), SIGN.privateKeyBlob(kp.privatePem), { mode: 0o600 });
+    signingKey = Object.assign({ created: new Date().toISOString() }, kp);
+    log('generated a new ' + SIGN.BITS + '-bit signing key in keys/');
+  }
+}
+
+// Passed into buildJoinScript so the body it builds is the body that is signed.
+function signer() {
+  if (!signingKey) return null;
+  return (body) => SIGN.signScript(body, signingKey.privatePem);
 }
 
 // --------------------------------------------------------------- responding
@@ -183,6 +221,7 @@ function launchOpts(req, s, place) {
     characterAppearance: '',
     membershipType: 'None',
     accountAge: 365,
+    sign: signer(),
   };
 }
 
@@ -308,7 +347,8 @@ async function handle(req, res, url) {
                    args.map(LAUNCH.quoteWin).join(' '),
       batch: LAUNCH.buildBatch(Object.assign({ playerPath: cfg.playerPath }, opts)),
       uri: LAUNCH.buildProtocolUri(opts),
-      joinScript: LAUNCH.buildJoinScript(opts),
+      joinScript: LAUNCH.buildJoinScript(opts).text,
+      signed: !!signingKey,
       placeLauncherResponse: LAUNCH.buildPlaceLauncherResponse(opts),
     });
   }
@@ -318,6 +358,20 @@ async function handle(req, res, url) {
       sessions: [...sessions.values()].slice(-25).reverse(),
     });
   }
+  if (p === '/api/keys' && req.method === 'GET') {
+    if (!signingKey) return sendJson(res, 503, { error: 'no signing key' });
+    const blob = SIGN.publicKeyBlob(signingKey.publicPem).toString('base64');
+    return sendJson(res, 200, {
+      created: signingKey.created,
+      bits: SIGN.BITS,
+      publicKeyBlob: blob,
+      // The exact line to replace in the client.
+      cryptLine: '\tstatic const char* keyB64 = "' + blob + '";',
+      cryptFile: 'Base/rbx/Crypt.cpp',
+      cryptLineNumber: 15,
+    });
+  }
+
   if (p === '/api/log' && req.method === 'GET') {
     return sendJson(res, 200, { lines: logLines.slice(-200) });
   }
@@ -347,7 +401,10 @@ async function handle(req, res, url) {
     const s = sessions.get(sessionId) || makeSession(place, {});
     note(s.sessionId, 'player fetched the join script for place ' + placeId);
     const script = LAUNCH.buildJoinScript(launchOpts(req, s, place));
-    return send(res, 200, script, 'text/plain');
+    note(s.sessionId, script.signed
+      ? 'join script served, signed with your key'
+      : 'join script served UNSIGNED - the player will reject it');
+    return send(res, 200, script.text, 'text/plain');
   }
 
   // The place file itself, by asset id == place id.
@@ -414,6 +471,7 @@ function seedIfEmpty() {
 
 server.listen(PORT, HOST, () => {
   fs.mkdirSync(PLACES_DIR, { recursive: true });
+  loadOrCreateKey();
   seedIfEmpty();
   const ix = loadIndex();
   console.log('WebLauncher on http://' + HOST + ':' + PORT + '  (' + ix.places.length + ' place(s))');

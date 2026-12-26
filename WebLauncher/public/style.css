@@ -213,3 +213,41 @@ input:focus, textarea:focus { outline: none; border-color: var(--accent); }
   .layout { grid-template-columns: 1fr; }
   .pane.split { grid-template-columns: 1fr; }
 }
+
+/* ---------------------------------------------------------------- play */
+.pane.flush { padding: 0; overflow: hidden; }
+.stage { position: relative; width: 100%; height: 100%; background: #0b0d11; }
+.stage canvas { display: block; width: 100%; height: 100%; outline: none; }
+
+.overlay {
+  position: absolute; inset: 0; display: grid; place-items: center;
+  background: rgba(11,13,17,.82); z-index: 3;
+}
+.overlayCard {
+  background: var(--panel); border-radius: var(--radius);
+  box-shadow: inset 0 0 0 1px var(--line); padding: 20px 22px;
+  max-width: 420px; text-align: center;
+}
+.overlayCard h3 { margin-bottom: 6px; font-size: 15px; }
+.overlayCard .note { margin-bottom: 14px; }
+.overlayCard .btn { margin-top: 2px; }
+
+.crosshair {
+  position: absolute; left: 50%; top: 50%; width: 14px; height: 14px;
+  transform: translate(-50%, -50%); pointer-events: none; z-index: 2;
+}
+.crosshair::before, .crosshair::after {
+  content: ""; position: absolute; background: rgba(255,255,255,.75);
+}
+.crosshair::before { left: 50%; top: 0; width: 1.5px; height: 100%; transform: translateX(-50%); }
+.crosshair::after { top: 50%; left: 0; height: 1.5px; width: 100%; transform: translateY(-50%); }
+
+.hud {
+  position: absolute; left: 12px; bottom: 12px; z-index: 2;
+  display: flex; gap: 14px; flex-wrap: wrap; align-items: center;
+  background: rgba(11,13,17,.72); border-radius: 7px;
+  box-shadow: inset 0 0 0 1px var(--line);
+  padding: 7px 12px; font-size: 12px; color: var(--text);
+  font-variant-numeric: tabular-nums; pointer-events: none;
+}
+.hud .hudKeys { color: var(--muted); }

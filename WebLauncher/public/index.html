@@ -45,6 +45,7 @@
       <nav class="tabs" id="tabs" hidden>
         <button class="tab active" data-tab="explorer">Explorer</button>
         <button class="tab" data-tab="scripts">Scripts</button>
+        <button class="tab" data-tab="play">Play</button>
         <button class="tab" data-tab="launch">Launch</button>
         <button class="tab" data-tab="log">Log</button>
       </nav>
@@ -82,6 +83,27 @@
           </div>
         </div>
         <textarea id="scriptSource" spellcheck="false" placeholder="Select a script to view its source."></textarea>
+      </div>
+    </div>
+
+    <!-- Play -->
+    <div class="pane flush" id="pane-play" hidden>
+      <div class="stage" id="stage">
+        <canvas id="view"></canvas>
+        <div class="overlay" id="playOverlay">
+          <div class="overlayCard">
+            <h3 id="playTitle">Render this place</h3>
+            <p class="note" id="playNote">Builds the geometry in your browser and drops you in to walk around.</p>
+            <button class="btn" id="playBtn">Render and play</button>
+          </div>
+        </div>
+        <div class="crosshair" id="crosshair" hidden></div>
+        <div class="hud" id="hud" hidden>
+          <span id="hudFps"></span>
+          <span id="hudPos"></span>
+          <span id="hudMode"></span>
+          <span class="hudKeys">WASD move &middot; Shift run &middot; Space jump &middot; F fly &middot; R respawn &middot; Esc release</span>
+        </div>
       </div>
     </div>
 
@@ -143,6 +165,7 @@
 
 <script src="/lz4.js"></script>
 <script src="/rbxl.js"></script>
+<script src="/scene.js"></script>
 <script src="/app.js"></script>
 </body>
 </html>

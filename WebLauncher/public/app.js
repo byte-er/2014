@@ -14,6 +14,8 @@ const state = {
   edits: new Map(), // ref -> edited source, not yet saved
   tab: 'explorer',
   session: null,
+  viewer: null,     // the running renderer, if any
+  viewerPlaceId: null,
 };
 
 // ------------------------------------------------------------------ helpers
@@ -161,6 +163,7 @@ async function uploadFiles(files) {
 // ------------------------------------------------------------------ selection
 
 async function selectPlace(p) {
+  disposeViewer();
   state.selected = p;
   state.current = null;
   state.edits = new Map();
@@ -450,8 +453,74 @@ function downloadBat() {
 
 // --------------------------------------------------------------------- tabs
 
+function disposeViewer() {
+  if (state.viewer) {
+    state.viewer.dispose();
+    state.viewer = null;
+    state.viewerPlaceId = null;
+  }
+  const ov = $('playOverlay');
+  if (ov) ov.hidden = false;
+  $('hud').hidden = true;
+  $('crosshair').hidden = true;
+  $('playBtn').disabled = false;
+  $('playBtn').textContent = 'Render and play';
+}
+
+// The renderer only runs while its tab is open: a hidden canvas should not
+// hold a requestAnimationFrame loop.
+function onTabChanged(which) {
+  if (!state.viewer) return;
+  if (which === 'play') state.viewer.start(); else state.viewer.stop();
+}
+
+async function startViewer() {
+  if (!state.doc) return;
+  const btn = $('playBtn');
+  btn.disabled = true;
+  btn.textContent = 'Building geometry...';
+  $('playNote').textContent = 'Reading parts out of the place file.';
+
+  try {
+    // Yield once so the button text paints before the heavy work starts.
+    await new Promise(r => setTimeout(r, 16));
+    const sceneData = Scene.build(state.doc);
+    if (!sceneData.parts.length) throw new Error('this place has nothing to draw');
+
+    btn.textContent = 'Uploading to the GPU...';
+    await new Promise(r => setTimeout(r, 16));
+
+    const mod = await import('/play.js');
+    const spawn = Scene.spawnPoint(sceneData);
+    state.viewer = mod.createViewer($('view'), sceneData, {
+      spawn,
+      onFrame: (st) => {
+        $('hudFps').textContent = st.fps + ' fps';
+        const p = st.position;
+        $('hudPos').textContent =
+          p[0].toFixed(0) + ', ' + p[1].toFixed(0) + ', ' + p[2].toFixed(0);
+        $('hudMode').textContent = st.flying ? 'flying' : (st.onGround ? 'on ground' : 'falling');
+      },
+    });
+    state.viewerPlaceId = state.selected.id;
+    // Handy from the console: __viewer.teleport([x,y,z]), __viewer.state
+    window.__viewer = state.viewer;
+    window.__scene = sceneData;
+    state.viewer.start();
+    $('playOverlay').hidden = true;
+    $('hud').hidden = false;
+    $('crosshair').hidden = false;
+    toast(sceneData.parts.length.toLocaleString('en-US') + ' parts rendered. Click the view to look around.');
+  } catch (e) {
+    btn.disabled = false;
+    btn.textContent = 'Render and play';
+    $('playNote').textContent = 'Could not render: ' + e.message;
+    toast('Render failed: ' + e.message, true);
+  }
+}
+
 function showPane(which) {
-  for (const id of ['placeholder', 'explorer', 'scripts', 'launch', 'log']) {
+  for (const id of ['placeholder', 'explorer', 'scripts', 'play', 'launch', 'log']) {
     const el = $('pane-' + id);
     if (el) el.hidden = (id !== which);
   }
@@ -462,6 +531,7 @@ function switchTab(which) {
     t.classList.toggle('active', t.dataset.tab === which);
   }
   showPane(state.selected ? which : 'placeholder');
+  onTabChanged(which);
 }
 
 // -------------------------------------------------------------------- polling
@@ -522,6 +592,7 @@ window.addEventListener('keydown', (e) => {
   }
 });
 
+$('playBtn').onclick = startViewer;
 $('buildLaunchBtn').onclick = buildLaunch;
 $('dlBat').onclick = downloadBat;
 $('clearLogView').onclick = () => { $('logOut').textContent = ''; };
